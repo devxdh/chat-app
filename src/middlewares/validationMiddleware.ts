@@ -6,7 +6,7 @@ export const validateRequestBody = (schema: z.ZodSchema): RequestHandler => {
     const result = await schema.safeParseAsync(req.body);
 
     if (!result.success) {
-      res.status(400).json({
+      return res.status(400).json({
         success: false,
         message: "Validation failed",
         details: result.error.format()

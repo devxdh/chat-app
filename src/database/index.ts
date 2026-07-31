@@ -1,12 +1,7 @@
 import postgres from "postgres";
+import { ENV } from "@/config";
 
-const DB_URL = process.env.DATABASE_URL
-
-if (!DB_URL || DB_URL === "") {
-  throw new Error("[ENV] DB_URL is not loaded!");
-}
-
-export const sql = postgres(DB_URL);
+export const sql = postgres(ENV.DB_URL);
 
 export async function InjectDDL() {
   try {
@@ -18,7 +13,7 @@ export async function InjectDDL() {
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           username VARCHAR(50) UNIQUE NOT NULL,
           email VARCHAR(254) UNIQUE NOT NULL,
-          password_hash TEXT NOT NULL,
+          password TEXT NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
