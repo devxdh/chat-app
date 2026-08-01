@@ -1,23 +1,21 @@
-import { AppError } from "@/errors";
 import { type ErrorRequestHandler } from "express";
+import { AppError } from "@/errors";
 
-export const errorHandler = (): ErrorRequestHandler => {
-  return async (err, req, res, next) => {
-    let statusCode = err.statusCode || 500;
-    let message = err.message || "Internal Server Error"
+export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
+  const isAppError = err instanceof AppError;
 
-    if (err instanceof AppError) {
-      statusCode = err.statusCode;
-      message = err.message;
-    } else {
-      console.error("System Error: ", err);
-    }
+  const statusCode = isAppError ? err.statusCode : (err.statusCode || 500);
+  const message = isAppError
+    ? err.message
+    : (process.env.NODE_ENV === 'development' ? err.message : "Internal Server Error");
 
-    res.status(statusCode).json({
-      status: statusCode >= 500 ? 'fail' : 'error',
-      message,
-      ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
-    });
-
+  if (!isAppError) {
+    console.error("[CRITICAL SYSTEM ERROR]", err);
   }
-}
+
+  res.status(statusCode).json({
+    status: statusCode >= 500 ? 'error' : 'fail',
+    message,
+    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+  });
+};

@@ -23,4 +23,17 @@ export const registerSchema = z.object({
     .max(100, { message: "Password cannot exceed 100 characters" }),
 });
 
+export const loginSchema = z.object({
+  email: z
+    .email({ message: "Invalid Email address format" })
+    .trim()
+    .toLowerCase()
+    .max(254, { message: "Email cannot exceed 254 characters" }),
+  password: z
+    .string()
+    .min(8, { message: "Password must be at least 8 characters long" })
+    .max(100, { message: "Password cannot exceed 100 characters" }),
+});
+
 export type RegisterSchemaType = z.infer<typeof registerSchema>;
+export type LoginSchemaType = z.infer<typeof loginSchema>;
