@@ -1,8 +1,8 @@
 import { sql } from "@/database";
 import type { CreateRoomType } from "./validation";
-import { AppError } from "@/errors";
+import { AppError, isPostgresError } from "@/errors";
 
-export const createRoomService = async (
+const createRoomService = async (
   input: CreateRoomType,
   creatorId: string
 ) => {
@@ -54,3 +54,58 @@ export const createRoomService = async (
     return room;
   });
 };
+
+const joinRoomService = async (roomId: string, userId: string) => {
+  try {
+    const [room] = await sql`
+      SELECT id, type FROM rooms WHERE id = ${roomId}
+    `;
+
+    if (!room) {
+      throw new AppError(`Room with ID#${roomId} does not exist`, 404);
+    }
+
+    if (room.type === "DIRECT") {
+      throw new AppError("Cannot manually join a DIRECT message room", 400);
+    }
+
+    const [member] = await sql`
+      INSERT INTO room_members (room_id, user_id, role)
+      VALUES (${roomId}, ${userId}, 'MEMBER')
+      RETURNING room_id, user_id, role, joined_at
+    `
+
+    return member;
+  } catch (err) {
+    if (isPostgresError(err) && err.code === "23505") {
+      throw new AppError("You are already a member of this room", 409);
+    }
+    throw err;
+  }
+};
+
+const getRoomsService = async (userId: string) => {
+  try {
+    const rooms = await sql`
+      SELECT
+        r.id,
+        r.type,
+        r.name,
+        r.creator_id,
+        r.created_at,
+        rm.role,
+        rm.joined_at
+      FROM rooms r
+      INNER JOIN room_members rm
+        ON r.id = rm.room_id
+      WHERE rm.user_id = ${userId}
+      ORDER BY rm.joined_at DESC
+    `;
+
+    return rooms;
+  } catch (err) {
+    throw err;
+  }
+};
+
+export { createRoomService, getRoomsService, joinRoomService }

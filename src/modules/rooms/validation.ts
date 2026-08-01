@@ -55,5 +55,10 @@ export const createRoomSchema = z.object({
   }
 });
 
+export const roomIdSchema = z.object({
+  roomId: z.uuid({ message: "roomId must be a UUID" })
+})
+
 
 export type CreateRoomType = z.infer<typeof createRoomSchema>;
+export type RoomIdParam = z.infer<typeof roomIdSchema>;
