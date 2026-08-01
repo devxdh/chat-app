@@ -17,6 +17,23 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
     restart: unless-stopped
+  
+  redis:
+    image: redis:7.4-alpine
+    container_name: chat_redis
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
 
 volumes:
   postgres_data:
+  redis_data:
+    driver: local

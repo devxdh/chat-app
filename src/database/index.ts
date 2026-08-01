@@ -21,6 +21,7 @@ export async function InjectDDL() {
       await tx`
         CREATE TABLE IF NOT EXISTS rooms (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          creator_id UUID REFERENCES users(id),
           name VARCHAR(200),
           type VARCHAR(10) NOT NULL CHECK (type IN ('DIRECT', 'GROUP')),
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

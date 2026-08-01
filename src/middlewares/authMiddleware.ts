@@ -10,7 +10,7 @@ export const authMiddleware: RequestHandler = (req, res, next) => {
     !authHeader.startsWith("Bearer ") ||
     !authHeader.split(" ")[1]
   ) {
-    return next(new AppError("Authorization token missing or malformed", 401));
+    return next(new AppError("Unauthorized access", 401));
   }
 
   const token = authHeader.split(" ")[1]!;
