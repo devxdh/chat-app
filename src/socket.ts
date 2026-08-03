@@ -3,7 +3,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import { verifyJWT } from "./utils/jwt";
 import { redis, redisSub } from "./database/redis";
 import { wsMessageSchema } from "./modules/chat/validation";
-import { flattenError } from "zod";
+import * as z from "zod";
 import { sql } from "./database";
 
 export interface AuthenticatedSocket extends WebSocket {
@@ -75,8 +75,8 @@ export const initWebSocket = (server: HttpServer) => {
 
         if (!result.success) {
           ws.send(JSON.stringify({
-            even: "ERROR",
-            error: flattenError(result.error).fieldErrors,
+            event: "ERROR",
+            error: z.flattenError(result.error).fieldErrors,
           }));
           return;
         }
@@ -90,7 +90,7 @@ export const initWebSocket = (server: HttpServer) => {
 
         if (!membership) {
           ws.send(JSON.stringify({
-            even: "ERROR",
+            event: "ERROR",
             error: "Unauthorized room access",
           }));
           return;
@@ -120,7 +120,7 @@ export const initWebSocket = (server: HttpServer) => {
         await redis.publish(`chat:room:${roomId}`, JSON.stringify(outBoundFrame));
       } catch (err) {
         ws.send(JSON.stringify({
-          even: "ERROR",
+          event: "ERROR",
           error: "Failed to process message frame",
         }));
       }
