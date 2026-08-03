@@ -1,7 +1,12 @@
 import type { RequestHandler } from "express";
-import { createRoomService, getRoomsService, joinRoomService } from "./service";
+import {
+  createRoomService,
+  getMessagesService,
+  getRoomsService,
+  joinRoomService
+} from "./service";
 import { AppError } from "@/errors";
-import type { RoomIdParam } from "./validation";
+import type { GetMessagesType, RoomIdParam } from "./validation";
 
 const create: RequestHandler = async (req, res, next) => {
   try {
@@ -31,7 +36,7 @@ const joinRoom: RequestHandler<RoomIdParam> = async (req, res, next) => {
 
     return res.status(200).json({
       status: "success",
-      message: "user joined room successfully",
+      message: "User joined room successfully",
       data
     })
   } catch (err) {
@@ -54,4 +59,22 @@ const getRooms: RequestHandler = async (req, res, next) => {
   }
 }
 
-export { create, getRooms, joinRoom };
+const getMessages: RequestHandler<RoomIdParam> = async (req, res, next) => {
+  try {
+    const { roomId } = req.params;
+    const userId = req.user?.userId!;
+    const queryParams = req.query as unknown as GetMessagesType;
+
+    const data = await getMessagesService(roomId, userId, queryParams);
+
+    return res.status(200).json({
+      status: "success",
+      message: "Fetched messages successfully",
+      data
+    })
+  } catch (err) {
+    next(err);
+  }
+}
+
+export { create, getRooms, joinRoom, getMessages };

@@ -16,6 +16,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   res.status(statusCode).json({
     status: statusCode >= 500 ? 'error' : 'fail',
     message,
+    ...(isAppError && err.details ? { details: err.details } : {}),
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   });
 };

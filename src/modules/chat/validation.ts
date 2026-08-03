@@ -59,6 +59,28 @@ export const roomIdSchema = z.object({
   roomId: z.uuid({ message: "roomId must be a UUID" })
 })
 
+export const wsMessageSchema = z.object({
+  event: z.literal("SEND_MESSAGE"),
+  data: z.object({
+    roomId: z.uuid({ message: "Invalid room ID" }),
+    content: z.string().min(1, { message: "Message content cannot be empty" }),
+    messageType: z.enum(["TEXT", "IMAGE", "SYSTEM"]).default("TEXT"),
+  }),
+});
+
+export const getMessagesSchema = z.object({
+  page: z.coerce
+    .number()
+    .min(1, { message: "Limit must be at least 1" })
+    .default(1),
+  limit: z.coerce
+    .number()
+    .min(1, { message: "Limit must be at least 1" })
+    .max(100, { message: "Limit cannot exceed 100" })
+    .default(20),
+})
 
 export type CreateRoomType = z.infer<typeof createRoomSchema>;
 export type RoomIdParam = z.infer<typeof roomIdSchema>;
+export type wsMessageSchema = z.infer<typeof wsMessageSchema>;
+export type GetMessagesType = z.infer<typeof getMessagesSchema>;

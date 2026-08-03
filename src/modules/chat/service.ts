@@ -1,5 +1,5 @@
 import { sql } from "@/database";
-import type { CreateRoomType } from "./validation";
+import type { CreateRoomType, GetMessagesType } from "./validation";
 import { AppError, isPostgresError } from "@/errors";
 
 const createRoomService = async (
@@ -108,4 +108,44 @@ const getRoomsService = async (userId: string) => {
   }
 };
 
-export { createRoomService, getRoomsService, joinRoomService }
+const getMessagesService = async (
+  roomId: string,
+  userId: string,
+  params: GetMessagesType
+) => {
+  try {
+    const [membership] = await sql`
+      SELECT room_id FROM room_members 
+      WHERE room_id = ${roomId} AND user_id = ${userId}
+    `;
+
+    if (!membership) {
+      throw new AppError("You are not a member of this room", 403);
+    }
+
+    const offset = (params.page - 1) * params.limit;
+
+    const messages = await sql`
+      SELECT 
+        m.id,
+        m.room_id,
+        m.sender_id,
+        u.username AS sender_username,
+        m.content,
+        m.message_type,
+        m.created_at
+      FROM messages m
+      INNER JOIN users u ON m.sender_id = u.id
+      WHERE m.room_id = ${roomId}
+      ORDER BY m.created_at DESC
+      LIMIT ${params.limit}
+      OFFSET ${offset}
+    `;
+
+    return messages;
+  } catch (err) {
+    throw err;
+  }
+}
+
+export { createRoomService, getRoomsService, joinRoomService, getMessagesService }

@@ -1,7 +1,7 @@
 import express from "express";
 import { errorHandler } from "./middlewares";
 import { authRouter } from "./modules/auth/router";
-import { roomRouter } from "./modules/rooms/router";
+import { chatRouter } from "./modules/chat/router";
 import { authMiddleware } from "./middlewares/authMiddleware";
 
 const app = express();
@@ -14,7 +14,7 @@ app.get("/", async (req, res) => {
 
 // Routers
 app.use("/auth", authRouter);
-app.use("/rooms", authMiddleware, roomRouter);
+app.use("/chat", authMiddleware, chatRouter);
 
 app.use(errorHandler)
 
