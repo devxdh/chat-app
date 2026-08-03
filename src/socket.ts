@@ -3,7 +3,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import { verifyJWT } from "./utils/jwt";
 import { redis, redisSub } from "./database/redis";
 import { wsMessageSchema } from "./modules/chat/validation";
-import * as z from "zod";
+import { z } from "zod";
 import { sql } from "./database";
 
 export interface AuthenticatedSocket extends WebSocket {
@@ -65,8 +65,24 @@ export const initWebSocket = (server: HttpServer) => {
     }
   });
 
-  wss.on("connection", (ws: AuthenticatedSocket) => {
+  wss.on("connection", async (ws: AuthenticatedSocket) => {
     console.log(`[WS] Client Connected! User ID: ${ws.userId}`);
+
+    try {
+      const userRooms = await sql`
+        SELECT room_id FROM room_members WHERE user_id = ${ws.userId!}
+      `;
+
+      for (const { room_id } of userRooms) {
+        if (!roomSocketMap.has(room_id)) {
+          roomSocketMap.set(room_id, new Set());
+          await redisSub.subscribe(`chat:room:${room_id}`);
+        }
+        roomSocketMap.get(room_id)?.add(ws);
+      }
+    } catch (err) {
+      console.error("[WS] Failed to auto-subscribe user to rooms:", err);
+    }
 
     ws.on("message", async (rawPayload) => {
       try {
@@ -74,10 +90,12 @@ export const initWebSocket = (server: HttpServer) => {
         const result = wsMessageSchema.safeParse(parsedJson);
 
         if (!result.success) {
-          ws.send(JSON.stringify({
-            event: "ERROR",
-            error: z.flattenError(result.error).fieldErrors,
-          }));
+          ws.send(
+            JSON.stringify({
+              event: "ERROR",
+              error: z.flattenError(result.error).fieldErrors,
+            })
+          );
           return;
         }
 
@@ -89,10 +107,12 @@ export const initWebSocket = (server: HttpServer) => {
         `;
 
         if (!membership) {
-          ws.send(JSON.stringify({
-            event: "ERROR",
-            error: "Unauthorized room access",
-          }));
+          ws.send(
+            JSON.stringify({
+              event: "ERROR",
+              error: "Unauthorized room access",
+            })
+          );
           return;
         }
 
@@ -100,7 +120,6 @@ export const initWebSocket = (server: HttpServer) => {
           roomSocketMap.set(roomId, new Set());
           await redisSub.subscribe(`chat:room:${roomId}`);
         }
-
         roomSocketMap.get(roomId)?.add(ws);
 
         const [insertedMessage] = await sql`
@@ -119,12 +138,14 @@ export const initWebSocket = (server: HttpServer) => {
 
         await redis.publish(`chat:room:${roomId}`, JSON.stringify(outBoundFrame));
       } catch (err) {
-        ws.send(JSON.stringify({
-          event: "ERROR",
-          error: "Failed to process message frame",
-        }));
+        ws.send(
+          JSON.stringify({
+            event: "ERROR",
+            error: "Failed to process message frame",
+          })
+        );
       }
-    })
+    });
 
     ws.on("close", () => {
       console.log(`[WS] Client Disconnected! User ID: ${ws.userId}`);
@@ -140,4 +161,4 @@ export const initWebSocket = (server: HttpServer) => {
   });
 
   return wss;
-}
+};
