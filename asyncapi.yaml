@@ -1,0 +1,147 @@
+asyncapi: 3.1.0
+info:
+  title: Real Time Chat API
+  version: 1.0.0
+  description: WebSocket API for real-time room-based chat with Redis Pub/Sub backplane.
+
+servers:
+  development:
+    host: localhost:3000
+    pathname: /ws
+    protocol: ws
+    description: Development WebSocket Server
+    security:
+      - $ref: '#/components/securitySchemes/jwtQuery'
+
+channels:
+  chatGateway:
+    address: /ws
+    messages:
+      sendChatMessage:
+        $ref: '#/components/messages/SendChatMessage'
+      newMessageEvent:
+        $ref: '#/components/messages/NewMessageEvent'
+      errorMessageEvent:
+        $ref: '#/components/messages/ErrorMessageEvent'
+
+operations:
+  sendChatMessage:
+    action: receive
+    channel:
+      $ref: '#/channels/chatGateway'
+    summary: Client sends a message frame to a room.
+    messages:
+      - $ref: '#/channels/chatGateway/messages/sendChatMessage'
+
+  onNewMessage:
+    action: send
+    channel:
+      $ref: '#/channels/chatGateway'
+    summary: Server broadcasts a newly posted message to all clients in the room.
+    messages:
+      - $ref: '#/channels/chatGateway/messages/newMessageEvent'
+
+  onError:
+    action: send
+    channel:
+      $ref: '#/channels/chatGateway'
+    summary: Server sends validation or authorization error frames to the client.
+    messages:
+      - $ref: '#/channels/chatGateway/messages/errorMessageEvent'
+
+components:
+  securitySchemes:
+    jwtQuery:
+      type: httpApiKey
+      in: query
+      name: token
+      description: Pass JWT access token via query parameter (e.g., /ws?token=YOUR_JWT)
+
+  messages:
+    SendChatMessage:
+      name: SendChatMessage
+      title: Send Chat Message Frame
+      summary: Payload sent by client over WS connection
+      payload:
+        type: object
+        required:
+          - data
+        properties:
+          data:
+            type: object
+            required:
+              - roomId
+              - content
+              - messageType
+            properties:
+              roomId:
+                type: string
+                format: uuid
+                description: Target room UUID
+              content:
+                type: string
+                description: Content of the message
+              messageType:
+                type: string
+                enum: [TEXT, IMAGE]
+                description: Type of message content
+
+    NewMessageEvent:
+      name: NewMessageEvent
+      title: New Message Event
+      summary: Payload broadcasted by server upon message insertion
+      payload:
+        type: object
+        required:
+          - event
+          - data
+        properties:
+          event:
+            type: string
+            const: NEW_MESSAGE
+          data:
+            type: object
+            required:
+              - id
+              - room_id
+              - sender_id
+              - username
+              - content
+              - messageType
+              - created_at
+            properties:
+              id:
+                type: string
+                format: uuid
+              room_id:
+                type: string
+                format: uuid
+              sender_id:
+                type: string
+                format: uuid
+              username:
+                type: string
+              content:
+                type: string
+              messageType:
+                type: string
+                enum: [TEXT, IMAGE]
+              created_at:
+                type: string
+                format: date-time
+
+    ErrorMessageEvent:
+      name: ErrorMessageEvent
+      title: Error Message Event
+      summary: Error payload returned on validation or permission failures
+      payload:
+        type: object
+        required:
+          - event
+          - error
+        properties:
+          event:
+            type: string
+            const: ERROR
+          error:
+            description: Error message string or object containing field validation errors

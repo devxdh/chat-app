@@ -7,7 +7,9 @@
     "dev": "bun run src/index.ts",
     "db:start": "docker compose up -d",
     "db:stop": "docker compose down",
-    "db:clean": "docker compose down -v"
+    "db:clean": "docker compose down -v",
+    "docs:generate": "asyncapi generate target html asyncapi.yaml -o ./docs --force",
+    "docs:studio": "asyncapi start studio"
   },
   "devDependencies": {
     "@types/bun": "latest",
